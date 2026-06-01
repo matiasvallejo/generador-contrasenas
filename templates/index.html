@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Contraseñas</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #1e1e2e;
+            color: #cdd6f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .card {
+            background: #2a2a3e;
+            border-radius: 16px;
+            padding: 36px;
+            width: 420px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        h1 {
+            font-size: 22px;
+            color: #7c6af7;
+            margin-bottom: 6px;
+        }
+
+        p.subtitulo {
+            font-size: 13px;
+            color: #a6adc8;
+            margin-bottom: 24px;
+        }
+
+        /* Slider */
+        .fila-slider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        label { font-size: 14px; }
+
+        input[type="range"] {
+            flex: 1;
+            accent-color: #7c6af7;
+        }
+
+        #valor-longitud {
+            color: #7c6af7;
+            font-weight: bold;
+            width: 28px;
+            text-align: right;
+        }
+
+        /* Checkboxes */
+        .opciones {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .opciones label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        input[type="checkbox"] { accent-color: #7c6af7; width: 16px; height: 16px; }
+
+        /* Botón */
+        button#btn-generar {
+            width: 100%;
+            padding: 12px;
+            background: #7c6af7;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-bottom: 24px;
+        }
+
+        button#btn-generar:hover { background: #6a5acd; }
+
+        /* Resultados */
+        .resultado {
+            background: #1e1e2e;
+            border-radius: 10px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .resultado span {
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+            word-break: break-all;
+            flex: 1;
+            color: #cdd6f4;
+        }
+
+        .resultado button {
+            background: #7c6af7;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 12px;
+            transition: background 0.2s;
+        }
+
+        .resultado button:hover { background: #6a5acd; }
+
+        #estado {
+            text-align: center;
+            font-size: 13px;
+            color: #4CAF50;
+            margin-top: 12px;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🔐 Generador de Contraseñas</h1>
+        <p class="subtitulo">Configurá tu contraseña ideal</p>
+
+        <!-- Slider longitud -->
+        <div class="fila-slider">
+            <label>Longitud</label>
+            <input type="range" id="slider" min="6" max="32" value="12">
+            <span id="valor-longitud">12</span>
+        </div>
+
+        <!-- Checkboxes -->
+        <div class="opciones">
+            <label><input type="checkbox" id="mayusculas" checked> Mayúsculas (A-Z)</label>
+            <label><input type="checkbox" id="numeros" checked> Números (0-9)</label>
+            <label><input type="checkbox" id="simbolos"> Símbolos (!@#$)</label>
+        </div>
+
+        <!-- Botón -->
+        <button id="btn-generar">⚡ Generar contraseñas</button>
+
+        <!-- Resultados -->
+        <div id="resultados">
+            <div class="resultado"><span>— presioná Generar —</span></div>
+            <div class="resultado"><span>— presioná Generar —</span></div>
+            <div class="resultado"><span>— presioná Generar —</span></div>
+        </div>
+
+        <div id="estado"></div>
+    </div>
+
+    <script>
+        // Actualiza el número al mover el slider
+        const slider = document.getElementById("slider");
+        const valorLongitud = document.getElementById("valor-longitud");
+        slider.addEventListener("input", () => valorLongitud.textContent = slider.value);
+
+        // Al apretar el botón, manda los datos a Flask y muestra los resultados
+        document.getElementById("btn-generar").addEventListener("click", async () => {
+            const datos = {
+                longitud:   parseInt(slider.value),
+                mayusculas: document.getElementById("mayusculas").checked,
+                numeros:    document.getElementById("numeros").checked,
+                simbolos:   document.getElementById("simbolos").checked,
+            };
+
+            // fetch manda una petición POST a /generar en el servidor Python
+            const respuesta = await fetch("/generar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(datos)
+            });
+
+            const json = await respuesta.json();
+
+            // Actualiza los 3 resultados en la página
+            const divs = document.querySelectorAll("#resultados .resultado");
+            divs.forEach((div, i) => {
+                div.innerHTML = `
+                    <span>${json.contrasenas[i]}</span>
+                    <button onclick="copiar(this, '${json.contrasenas[i]}')">Copiar</button>
+                `;
+            });
+
+            document.getElementById("estado").textContent = "";
+        });
+
+        function copiar(btn, texto) {
+            navigator.clipboard.writeText(texto);
+            document.getElementById("estado").textContent = "✔ Contraseña copiada!";
+            setTimeout(() => document.getElementById("estado").textContent = "", 2000);
+        }
+    </script>
+</body>
+</html>
